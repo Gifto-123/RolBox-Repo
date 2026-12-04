@@ -46,8 +46,8 @@ RX        = 3.2        # half width (x from -RX to +RX)
 WALL_Y    = 0.6        # front face of the back wall (figures stand at y = 0)
 WALL_T    = 0.2
 FRONT_Y   = -8.0       # open front of the room (camera is inside)
-ROOM_H    = 7.2       # window (on the back wall, left of the figures like the reference)
-WIN_CX, WIN_W = -1.95, 0.7
+ROOM_H    = 7.2        # back wall height
+WIN_CX, WIN_W = -1.95, 0.7  # window (on the back wall, left of the figures like the reference)
 WIN_BOTTOM, WIN_H = 1.2, 1.4
 FT = 0.05              # frame thickness
 
