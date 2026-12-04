@@ -50,7 +50,7 @@ FEEL_SIZE,  FEEL_Z  = 0.09, 3.68
 METER_Z, METER_W, METER_H = 3.5, 0.9, 0.06
 
 # on-screen captions live on the camera (so they never move on screen)
-BIG_POS,   BIG_DEPTH   = (0.0, 0.10), 2.0     # big cards: x, y (up), depth
+BIG_POS,   BIG_DEPTH   = (0.0, 0.85), 2.0     # big cards: x, y (up), depth
 SMALL_POS, SMALL_DEPTH = (0.0, -1.1), 3.0     # bottom line sits in front of the floor
 SMALL_SIZE = 0.1
 
@@ -162,7 +162,7 @@ METER_KEYS = [(1, 1.0), (DAY1, 1.0), (DAY5, 0.85), (BAD_DAY, 0.68), (FADE_START,
 # camera cuts (frame, x, y, z). Cuts, not moves.
 SHOTS = [
     (1,    0.0, -7.6, 1.6),    # wide
-    (55,   0.0, -5.8, 1.9),    # closer, both figures
+    (55,   0.0, -6.4, 1.9),    # closer, both figures
     (91,   0.0, -7.6, 1.6),    # DAY 1, wide
     (165,  0.0, -6.2, 1.8),    # DAY 5
     (240,  0.0, -7.6, 1.6),    # DAY 12, room goes gloomy
@@ -174,28 +174,29 @@ SHOTS = [
     (605,  0.0, -7.6, 1.6),    # time skip, wide
     (668, -0.8, -4.6, 1.3),    # Motivation still scrolling
     (718,  0.0, -7.6, 1.6),
-    (760,  0.8, -4.2, 2.0),    # Discipline, steady
+    (760,  0.8, -5.4, 2.3),    # Discipline, steady
     (812,  0.0, -7.6, 1.6),    # graph, wide
     (RULE_ON, 0.0, -7.6, 2.9),   # camera up = figures move down
 ]
 
 # big center cards: (frame, text, size)   "" hides the card
 BIG = [
-    (1,        "WHY YOU QUIT\nON DAY 12", 0.115),
-    (89,       "", 0.115),
-    (DAY1,     "DAY 1", 0.22),
-    (121,      "", 0.22),
-    (DAY5,     "DAY 5", 0.22),
-    (195,      "", 0.22),
-    (BAD_DAY,  "DAY 12", 0.22),
-    (275,      "", 0.22),
-    (610,      "DAY 20", 0.22),
-    (660,      "", 0.22),
-    (678,      "DAY 45", 0.22),
-    (728,      "", 0.22),
-    (746,      "DAY 70", 0.22),
-    (800,      "", 0.22),
-    (RULE_ON,  "DO THE REP\nWHEN YOU DON'T\nFEEL LIKE IT.", RULE_SIZE),]
+    (1,        "WHY YOU QUIT\nON DAY 12", 0.095),
+    (89,       "", 0.095),
+    (DAY1,     "DAY 1", 0.15),
+    (121,      "", 0.15),
+    (DAY5,     "DAY 5", 0.15),
+    (195,      "", 0.15),
+    (BAD_DAY,  "DAY 12", 0.15),
+    (275,      "", 0.15),
+    (610,      "DAY 20", 0.15),
+    (660,      "", 0.15),
+    (678,      "DAY 45", 0.15),
+    (728,      "", 0.15),
+    (746,      "DAY 70", 0.15),
+    (800,      "", 0.15),
+    (RULE_ON,  "DO THE REP\nWHEN YOU DON'T\nFEEL LIKE IT.", RULE_SIZE),
+]
 
 # bottom story line: (frame, text)
 SMALL = [
