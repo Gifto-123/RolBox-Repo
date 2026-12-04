@@ -56,8 +56,10 @@ SMALL_SIZE = 0.1
 
 # band behind the big cards (text-overlap fix)
 BAND_ALPHA   = 0.94                  # nearly opaque so the figures don't show through
-BAND_PAD     = 0.12                  # extra height around the text
-BAND_LINE_K  = 1.5                   # band height per line = text size * this
+BAND_PAD     = 0.06
+BAND_LINE_K  = 1.15
+RULE_Y       = 0.535     # final card height on screen (+ is up)
+RULE_SIZE    = 0.095     # slightly smaller final card      
 GRAPH_ALPHA  = 0.92
 
 # hand targets, as offsets (dx mirrored per side, dy, dz) from the bar grip
@@ -89,7 +91,8 @@ SKIP_START  = 605
 GRAPH_ON    = 812
 GRAPH_DONE  = 892
 GRAPH_OFF   = 906
-RULE_ON     = 910
+GRAPH_OFF    = 906
+RULE_ON      = 915
 
 H = HANG_DROP
 
@@ -174,6 +177,7 @@ SHOTS = [
     (718,  0.0, -7.6, 1.6),
     (760,  0.8, -4.2, 2.0),    # Discipline, steady
     (812,  0.0, -7.6, 1.6),    # graph, wide
+    (RULE_ON, 0.0, -7.6, 2.9),   # camera up = figures move down
 ]
 
 # big center cards: (frame, text, size)   "" hides the card
@@ -192,8 +196,7 @@ BIG = [
     (728,      "", 0.22),
     (746,      "DAY 70", 0.22),
     (800,      "", 0.22),
-    (RULE_ON,  "DO THE REP\nWHEN YOU DON'T\nFEEL LIKE IT.", 0.115),
-]
+    (RULE_ON,  "DO THE REP\nWHEN YOU DON'T\nFEEL LIKE IT.", RULE_SIZE),]
 
 # bottom story line: (frame, text)
 SMALL = [
@@ -677,6 +680,12 @@ def stickman_update_text(scn, depsgraph=None):
     so = bpy.data.objects.get("Small")
     ss = bpy.data.objects.get("Small_Shadow")
 
+    # move the final card to the top, other cards stay where they were
+    y = RULE_Y if f >= RULE_ON else BIG_POS[1]
+    if bo: bo.location.y = y
+    if bs: bs.location.y = y - 0.006
+    if bp: bp.location.y = y
+
     i = max(0, bisect.bisect_right(BIG_FRAMES, f) - 1)
     _, btxt, bsize = BIG[i]
     for ob in (bo, bs):
@@ -686,7 +695,6 @@ def stickman_update_text(scn, depsgraph=None):
     if bp:
         if btxt:
             lines = btxt.count("\n") + 1
-            # band height fits the text (was bsize * 1.9 * lines + 0.1, which was oversized)
             bp.scale = (1.14, bsize * BAND_LINE_K * lines + BAND_PAD, 1.0)
         else:
             bp.scale = (0.001, 0.001, 1.0)
