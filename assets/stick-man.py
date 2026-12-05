@@ -24,6 +24,20 @@ from mathutils import Vector, Matrix
 #   - Big_Plane (band behind the big cards): alpha 0.6 -> 0.94, and the band
 #     height now fits the text instead of being oversized
 #   - Graph_Panel: alpha 0.82 -> 0.92 so the figures don't show through it
+#
+# UPDATE 2: FRAMING FIX (characters cut in half, clipped text)
+#   The camera is 1080x1920 (portrait) with a 35 mm lens and sensor_fit AUTO.
+#   In portrait the 36 mm sensor runs along the HEIGHT, so the picture is only
+#   0.289 x distance wide on each side of the centre (0.514 x distance tall).
+#   Example: at 5.4 m the frame is only +-1.56 m wide, so a camera shifted to
+#   x = 0.8 saw half of the other character.
+#   - every shot is now either
+#       (a) a CENTRED two-shot far enough back that both characters + both
+#           labels + both meters fit, or
+#       (b) a CLEAN single-character close-up (the other one is fully out)
+#   - captions shrink automatically so the longest line always fits the frame
+#   - big cards and graph moved down from the top edge, bottom caption moved up
+#     (YouTube Shorts covers the top and bottom of the screen with its own UI)
 # =====================================================================
 
 # ---------------- SETTINGS ----------------
@@ -46,20 +60,26 @@ OUTLINE       = 0.014
 HEAD_R, TORSO_R, LIMB_R, HAND_R = 0.2375, 0.095, 0.050, 0.070
 
 # text above the figures (world space)
-LABEL_SIZE, LABEL_Z = 0.22, 4.0
+LABEL_SIZE, LABEL_Z = 0.18, 4.0
 FEEL_SIZE,  FEEL_Z  = 0.09, 3.68
 METER_Z, METER_W, METER_H = 3.5, 0.9, 0.06
 
 # on-screen captions live on the camera (so they never move on screen)
-BIG_POS,   BIG_DEPTH   = (0.0, 0.85), 2.0     # big cards: x, y (up), depth
-SMALL_POS, SMALL_DEPTH = (0.0, -1.1), 3.0     # bottom line sits in front of the floor
-SMALL_SIZE = 0.1
+# frame at depth 2.0 is 1.156 wide x 2.056 tall, at depth 3.0 it is 1.734 x 3.084
+BIG_POS,   BIG_DEPTH   = (0.0, 0.70), 2.0     # big cards: x, y (up), depth (was 0.85: too close to the top edge)
+SMALL_POS, SMALL_DEPTH = (0.0, -0.9), 3.0     # bottom line, lifted out of the Shorts bottom UI
+SMALL_SIZE = 0.085
+
+# auto-fit: text is shrunk so its longest line never goes wider than this
+CHAR_W      = 0.70           # width of one capital letter, in units of the font size (conservative)
+BIG_MAX_W   = 0.98           # of the 1.156 frame width at BIG_DEPTH
+SMALL_MAX_W = 1.45           # of the 1.734 frame width at SMALL_DEPTH
 
 # band behind the big cards (text-overlap fix)
 BAND_ALPHA   = 0.94                  # nearly opaque so the figures don't show through
 BAND_PAD     = 0.06
 BAND_LINE_K  = 1.15
-RULE_Y       = 0.85      # final card height, same as the other cards
+RULE_Y       = 0.70      # final card height, same as the other cards
 RULE_SIZE    = 0.11
 GRAPH_ALPHA  = 0.92
 
@@ -164,26 +184,44 @@ METER_KEYS = [(1, 1.0), (DAY1, 1.0), (DAY5, 0.85), (BAD_DAY, 0.68), (FADE_START,
               (345, 0.35), (395, 0.18), (440, 0.0), (GRAB, 0.0), (END_FRAME - 2, 1.0),
               (END_FRAME, 1.0)]
 
-# camera cuts (frame, x, y, z). Cuts, not moves.
+# ---------------------------------------------------------------------
+# CAMERA CUTS (frame, x, y, z). Cuts, not moves.
+#
+# Portrait frame size = (0.578 x distance) wide, (1.028 x distance) tall.
+# The two characters sit at x = -0.8 and +0.8 (arms reach +-1.21),
+# labels reach +-1.43, meters +-1.28, labels at z 4.0, meters at z 3.5.
+#
+#   TWO   = centred two-shot, distance >= 6.0  -> both figures, labels, meters fit
+#   WIDE  = centred, distance 7.6              -> whole room
+#   ON_A  = clean close-up of Motivation  (x -0.8, 3.6 away, z 1.4):
+#           frame x -1.84..0.24, z -0.45..3.25 -> Discipline, both labels and both
+#           meters are completely out of frame (nothing half-visible)
+#   ON_B  = clean close-up of Discipline  (x +0.8): same, mirrored
+# ---------------------------------------------------------------------
+WIDE = (0.0, -7.6, 1.6)
+TWO  = (0.0, -6.0, 2.1)
+ON_A = (-0.8, -3.6, 1.4)
+ON_B = (0.8, -3.6, 1.4)
+
 SHOTS = [
-    (1,    0.0, -7.6, 1.6),    # wide
-    (55,   0.0, -6.4, 1.9),    # closer, both figures
-    (91,   0.0, -7.6, 1.6),    # DAY 1, wide
-    (165,  0.0, -6.2, 1.8),    # DAY 5
-    (240,  0.0, -7.6, 1.6),    # DAY 12, room goes gloomy
-    (300,  0.0, -5.2, 2.7),    # the meters draining
-    (366, -0.8, -4.4, 1.8),    # Motivation struggling
-    (416,  0.0, -6.2, 1.6),    # both, last try
-    (442, -0.8, -5.0, 1.4),    # Motivation drops
-    (490,  0.8, -3.4, 2.1),    # push in on Discipline's ugly rep
-    (605,  0.0, -7.6, 1.6),    # time skip, wide
-    (668, -0.8, -6.0, 2.2),    # Motivation still scrolling (room for DAY 45)
-    (718,  0.0, -7.6, 1.6),
-    (760,  0.8, -5.4, 2.3),    # Discipline, steady
-    (812,  0.0, -7.6, 1.6),    # graph, wide
-    (RULE_ON, 0.8, -5.4, 2.3),   # Discipline's strong rep
-    (LOOKUP, -0.8, -5.0, 1.6),   # Motivation gets up
-    (GRAB,    0.0, -7.6, 1.6),   # same as frame 1, for the loop
+    (1,        *WIDE),     # hook, wide
+    (55,       *TWO),      # closer, both figures
+    (91,       *WIDE),     # DAY 1
+    (165,      *TWO),      # DAY 5
+    (240,      *WIDE),     # DAY 12, room goes gloomy
+    (300,      *TWO),      # the meters draining
+    (366,      *ON_A),     # Motivation struggling
+    (416,      *TWO),      # both, last try
+    (442,      *ON_A),     # Motivation drops
+    (490,      *ON_B),     # push in on Discipline's ugly rep
+    (605,      *WIDE),     # time skip, wide
+    (668,      *ON_A),     # Motivation still scrolling
+    (718,      *WIDE),
+    (760,      *ON_B),     # Discipline, steady
+    (812,      *WIDE),     # graph, wide
+    (RULE_ON,  *ON_B),     # Discipline's strong rep
+    (LOOKUP,   *ON_A),     # Motivation gets up
+    (GRAB,     *WIDE),     # same as frame 1, for the loop
 ]
 
 # big center cards: (frame, text, size)   "" hides the card
@@ -372,6 +410,11 @@ def make_quad(name, x0, x1, z0, z1, mat, coll, loc, plane="XZ"):
     except Exception:
         pass
     return obj
+
+def fit_size(text, size, max_w):
+    """Shrink a font size so the longest line of `text` is no wider than max_w."""
+    longest = max([len(line) for line in text.split("\n")] + [1])
+    return min(size, max_w / (longest * CHAR_W))
 
 # =====================================================================
 # ONE FIGURE (rig + body parts + IK + animation from a state list)
@@ -628,7 +671,8 @@ big_plane.parent = stage_cam
 big_plane.scale = (0.001, 0.001, 1.0)
 
 # ---------------- graph: feeling spikes then dies, action climbs ----------------
-GRAPH_POS = (0.0, 1.22, -3.0)
+# frame at depth 3.0 is 3.084 tall (+-1.54): the panel (0.54 tall) stays 0.19 below the top edge
+GRAPH_POS = (0.0, 1.08, -3.0)
 graph_root = bpy.data.objects.new("Graph_Root", None)
 graph_root.location = GRAPH_POS
 coll.objects.link(graph_root)
@@ -692,7 +736,7 @@ def stickman_update_text(scn, depsgraph=None):
     so = bpy.data.objects.get("Small")
     ss = bpy.data.objects.get("Small_Shadow")
 
-    # move the final card to the top, other cards stay where they were
+    # the final card can sit at its own height (RULE_Y); the others use BIG_POS
     y = RULE_Y if f >= RULE_ON else BIG_POS[1]
     if bo: bo.location.y = y
     if bs: bs.location.y = y - 0.006
@@ -700,6 +744,7 @@ def stickman_update_text(scn, depsgraph=None):
 
     i = max(0, bisect.bisect_right(BIG_FRAMES, f) - 1)
     _, btxt, bsize = BIG[i]
+    bsize = fit_size(btxt, bsize, BIG_MAX_W)          # never wider than the frame
     for ob in (bo, bs):
         if ob:
             ob.data.body = btxt
@@ -713,9 +758,11 @@ def stickman_update_text(scn, depsgraph=None):
 
     j = max(0, bisect.bisect_right(SMALL_FRAMES, f) - 1)
     stxt = SMALL[j][1]
+    ssize = fit_size(stxt, SMALL_SIZE, SMALL_MAX_W)   # never wider than the frame
     for ob in (so, ss):
         if ob:
             ob.data.body = stxt
+            ob.data.size = ssize
 
 # remove handlers from earlier runs, then register
 for hl in (bpy.app.handlers.frame_change_post, bpy.app.handlers.frame_change_pre):
