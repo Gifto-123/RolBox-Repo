@@ -11,7 +11,8 @@ from mathutils import Vector, Matrix
 #   BEAT 2  HOLDING    (3-10 s)   DAY 1 / 5 / 12: BOTH keep going, meters sink slowly
 #   BEAT 3  FADING     (10-15 s)  Motivation slows, fails, hangs on ... then drops
 #   BEAT 4  UGLY REP   (15-20 s)  Discipline grinds out one rep anyway
-#   BEAT 5  TIME SKIP  (20-33 s)  DAY 20 / 45 / 70, graph, final rule
+#   BEAT 5  TIME SKIP  (20-29 s)  DAY 20 / 45 / 70, quick graph
+#   BEAT 6  ENDING     (29-33 s)  "DO IT ANYWAY", Motivation comes back, loop
 #
 # RUN ORDER:  1) this file   2) stickman_room.py
 # Then press Space to play, or Ctrl+F12 to render (1080x1920).
@@ -58,8 +59,8 @@ SMALL_SIZE = 0.1
 BAND_ALPHA   = 0.94                  # nearly opaque so the figures don't show through
 BAND_PAD     = 0.06
 BAND_LINE_K  = 1.15
-RULE_Y       = 0.535     # final card height on screen (+ is up)
-RULE_SIZE    = 0.095     # slightly smaller final card      
+RULE_Y       = 0.85      # final card height, same as the other cards
+RULE_SIZE    = 0.11
 GRAPH_ALPHA  = 0.92
 
 # hand targets, as offsets (dx mirrored per side, dy, dz) from the bar grip
@@ -89,9 +90,11 @@ GREY_END    = 486
 SIT_FRAME   = 498          # crouches, phone appears
 SKIP_START  = 605
 GRAPH_ON    = 812
-GRAPH_DONE  = 892
-GRAPH_OFF   = 906
-RULE_ON      = 915
+GRAPH_DONE  = 852
+GRAPH_OFF   = 862
+RULE_ON     = 870
+LOOKUP      = 930          # Motivation puts the phone away
+GRAB        = 964          # Motivation is back on the bar
 
 H = HANG_DROP
 
@@ -127,12 +130,16 @@ def motivation_states():
     # sits with its phone and scrolls
     keys += [(SIT_FRAME, STAND_DROP + CROUCH, STAND_DROP, HAND_PHONE)]
     f, sign = SIT_FRAME + 10, 1
-    while f < END_FRAME - 6:
+    while f < LOOKUP - 6:
         hand = (HAND_PHONE[0], HAND_PHONE[1], HAND_PHONE[2] + 0.025 * sign)
         keys.append((f, STAND_DROP + CROUCH, STAND_DROP, hand))
         sign = -sign
         f += 10
-    keys.append((END_FRAME, STAND_DROP + CROUCH, STAND_DROP, HAND_PHONE))
+    # comeback: stand up, dip, jump to the bar
+    keys += [(LOOKUP, STAND_DROP + CROUCH, STAND_DROP, HAND_PHONE),
+             (945, STAND_DROP, STAND_DROP, HAND_HANG),
+             (952, STAND_DROP + 0.12, STAND_DROP, HAND_HANG),
+             K(GRAB, H), K(END_FRAME, H)]
     return keys
 
 def discipline_states():
@@ -145,19 +152,17 @@ def discipline_states():
              K(553, 0.0), K(564, 0.0), K(597, H), K(SKIP_START, H)]
     # time skip: slow, gradual improvement (frames per rep)
     f = SKIP_START
-    for length in (50, 48, 46,          # DAY 20: still heavy
-                   42, 39, 36,          # DAY 45: smoother
-                   32, 30, 30, 30):     # DAY 70: strong and steady
-        if f + length > END_FRAME:
-            break
+    for length in (50, 48, 46, 42, 39, 36):
         keys += [K(f + length // 2, 0.0), K(f + length, H)]
         f += length
-    keys.append(K(END_FRAME, H))
+    # one strong rep for the final card
+    keys += [K(RULE_ON, H), K(896, 0.0), K(910, 0.0), K(LOOKUP, H), K(END_FRAME, H)]
     return keys
 
 # feeling meter (same for both: it drains together, nobody "feels like it")
 METER_KEYS = [(1, 1.0), (DAY1, 1.0), (DAY5, 0.85), (BAD_DAY, 0.68), (FADE_START, 0.52),
-              (345, 0.35), (395, 0.18), (440, 0.0), (END_FRAME, 0.0)]
+              (345, 0.35), (395, 0.18), (440, 0.0), (GRAB, 0.0), (END_FRAME - 2, 1.0),
+              (END_FRAME, 1.0)]
 
 # camera cuts (frame, x, y, z). Cuts, not moves.
 SHOTS = [
@@ -172,11 +177,13 @@ SHOTS = [
     (442, -0.8, -5.0, 1.4),    # Motivation drops
     (490,  0.8, -3.4, 2.1),    # push in on Discipline's ugly rep
     (605,  0.0, -7.6, 1.6),    # time skip, wide
-    (668, -0.8, -4.6, 1.3),    # Motivation still scrolling
+    (668, -0.8, -6.0, 2.2),    # Motivation still scrolling (room for DAY 45)
     (718,  0.0, -7.6, 1.6),
     (760,  0.8, -5.4, 2.3),    # Discipline, steady
     (812,  0.0, -7.6, 1.6),    # graph, wide
-    (RULE_ON, 0.0, -7.6, 2.9),   # camera up = figures move down
+    (RULE_ON, 0.8, -5.4, 2.3),   # Discipline's strong rep
+    (LOOKUP, -0.8, -5.0, 1.6),   # Motivation gets up
+    (GRAB,    0.0, -7.6, 1.6),   # same as frame 1, for the loop
 ]
 
 # big center cards: (frame, text, size)   "" hides the card
@@ -195,7 +202,8 @@ BIG = [
     (728,      "", 0.15),
     (746,      "DAY 70", 0.15),
     (800,      "", 0.15),
-    (RULE_ON,  "DO THE REP\nWHEN YOU DON'T\nFEEL LIKE IT.", RULE_SIZE),
+    (RULE_ON,  "DO IT ANYWAY.", RULE_SIZE),
+    (LOOKUP,   "", RULE_SIZE),
 ]
 
 # bottom story line: (frame, text)
@@ -214,8 +222,10 @@ SMALL = [
     (615,        "ONE ROUGH REP\nAT A TIME."),
     (678,        "MOTIVATION:\nSTILL \"STARTING TOMORROW.\""),
     (746,        "NO MOOD NEEDED.\nJUST THE NEXT REP."),
-    (GRAPH_ON,   "FEELING SPIKES, THEN DIES.\nACTION KEEPS CLIMBING."),
+    (GRAPH_ON,   "FEELINGS FADE.\nACTION CLIMBS."),
     (GRAPH_OFF,  ""),
+    (LOOKUP,     "WHICH ONE\nARE YOU TODAY?"),
+    (975,        ""),
 ]
 
 # =====================================================================
@@ -531,7 +541,8 @@ rig_b = build_figure("B", +SPACING, FIGURE_COLORS[RIGHT[1]], coll, mat_outline, 
 # Motivation turns grey when it gives up
 em_node = [n for n in bpy.data.materials["Fill_A"].node_tree.nodes if n.type == 'EMISSION'][0]
 sock = em_node.inputs['Color']
-for fr, hx in ((1, FIGURE_COLORS[LEFT[1]]), (QUIT_FRAME - 5, FIGURE_COLORS[LEFT[1]]), (GREY_END, GREY_COLOR)):
+for fr, hx in ((1, FIGURE_COLORS[LEFT[1]]), (QUIT_FRAME - 5, FIGURE_COLORS[LEFT[1]]),
+               (GREY_END, GREY_COLOR), (LOOKUP, GREY_COLOR), (GRAB, FIGURE_COLORS[LEFT[1]])):
     sock.default_value = (*hex_rgb(hx), 1.0)
     sock.keyframe_insert("default_value", frame=fr)
 
@@ -575,7 +586,8 @@ phone.name = "Phone"
 assign(phone, flat_material("Phone_Glow", "#8EC5FF"))
 move_to(phone, coll)
 PHONE_SIZE = (0.16, 0.02, 0.28)
-for fr, sc in ((1, 0.001), (SIT_FRAME - 1, 0.001), (SIT_FRAME + 6, 1.0)):
+for fr, sc in ((1, 0.001), (SIT_FRAME - 1, 0.001), (SIT_FRAME + 6, 1.0),
+               (LOOKUP, 1.0), (LOOKUP + 8, 0.001)):
     phone.scale = (PHONE_SIZE[0] * sc, PHONE_SIZE[1] * sc, PHONE_SIZE[2] * sc)
     phone.keyframe_insert("scale", frame=fr)
 
